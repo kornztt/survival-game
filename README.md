@@ -15,14 +15,16 @@ step out of the light. On later nights a storm rolls in: rain eats the
 fire 2.5× as fast and chills you outside the light, and each lightning
 flash lights the wolves up for a heartbeat. Warmth drains in the dark,
 hunger always drains. Keep the fire fed for three nights and see the
-dawn of day 4.
+dawn of day 4 — or, from day 3, build a signal pyre and light it to call
+a rescue helicopter, which comes at dawn and flies you home.
 
 **Play it:** open `game/index.html` in desktop Chrome, or serve the folder
 with any static server (e.g. `python3 -m http.server` from `game/`).
 
 **Controls:** WASD / arrows move · Click chop, mine, pick, attack ·
-E feed the fire / roast berries · Q eat a berry · 1–4 select a building,
-click to place it · P pause · M mute · R restart after the end.
+E feed the fire / roast berries / light the signal pyre · Q eat a berry ·
+1–5 select a building, click to place it · P pause · M mute ·
+R restart after the end.
 
 **What is in the game**
 
@@ -33,7 +35,9 @@ click to place it · P pause · M mute · R restart after the end.
 - Health, hunger and warmth readouts; warmth drains outside the light.
 - A small inventory (wood, stone, berry, fiber) and an axe.
 - Gathering (chop, mine, pick, gather) and building (campfire, torch,
-  wood wall, spike trap) — campfires burn wood and must be fed.
+  wood wall, spike trap, signal pyre) — campfires burn wood and must
+  be fed; the signal pyre unlocks on day 3 and, once lit, calls a
+  rescue helicopter for the dawn of day 4.
 - Wolves that circle the firelight, lunge, chew through walls and die
   to traps; escalating waves, 3 / 4 / 5 wolves.
 - A storm system: rain rolls in partway through each night, burning
@@ -43,9 +47,10 @@ click to place it · P pause · M mute · R restart after the end.
   — no audio files. Seeded deterministic screenshots via `?shot=`.
 
 **Screenshots** (`screenshots/`, 1280×480, real renders of the game's own
-code): storm night 2 with rain, lightning and wolves ringing the fire
-(cover), day 1 gathering and building, night 1 with wolves at the edge
-of the firelight, victory dawn of day 4.
+code): day 3 dusk with the signal pyre lit, smoke column, rescue
+helicopter and wolves ringing the fire (cover), day 1 gathering and
+building, night 1 with wolves at the edge of the firelight, victory dawn
+of day 4 — RESCUED AT DAWN.
 
 **Files:** `main.ts` (Node 22 entry, writes `game/`, `screenshots/` and
 `dossier.json` to the output directory) · `game/` (the game) ·

@@ -59,6 +59,13 @@ export class Game {
     this.time = 0;
     this.nightSpawned = false;
     this.howlAt = 0;
+    // Rescue arc: the signal pyre unlocks at dawn of day 3. Build it,
+    // light it with wood, and a helicopter comes at the dawn of day 4.
+    // Lighting it is a second way to win; surviving without it still wins.
+    this.rescueUnlocked = false;
+    this.rescueCalled = false;
+    this.rescued = false;
+    this.heli = null;
     // Storm weather: rain + lightning, only at night (see updateWeather).
     this.weather = { raining: false, flash: 0, bolt: null, bolts: 0, nextBolt: 0 };
   }
@@ -182,9 +189,15 @@ export class Game {
     this.audio.update(dt, anyFire);
 
     // Context action: feed the fire / cook, when standing by a campfire.
+    // The signal pyre takes priority for E while it is unlit: lighting
+    // it is the one action that cannot wait until after the fire is fed.
+    const signal = this.world.structures.find((s) => s.kind === 'signal' && !s.lit && dist(p.x, p.y, s.x, s.y) < 120);
     const fire = nearestFire(this.world, p.x, p.y, 120);
     this.contextHint = null;
-    if (fire) {
+    if (signal && this.rescueUnlocked) {
+      this.contextHint = this.inv.wood >= CFG.signalLightWood ? `E — light the signal pyre (${CFG.signalLightWood} wood)` : 'Need 2 wood to light the signal pyre';
+      if (this.input.pressed('KeyE')) this.lightSignal(signal);
+    } else if (fire) {
       if (fire.fuel <= 0) this.contextHint = 'E — relight the fire (2 wood)';
       else if (fire.fuel < 60 && this.inv.wood > 0) this.contextHint = this.weather.raining ? 'E — feed the fire (rain burns it fast)' : 'E — feed the fire (+30 fuel)';
       else if (this.inv.berry >= CFG.roastCostBerries) this.contextHint = 'E — roast berries (2 berries)';
@@ -195,11 +208,16 @@ export class Game {
     // Eat a berry.
     if (this.input.pressed('KeyQ')) this.eatBerry();
 
-    // Build selection keys 1-4; Esc cancels.
-    for (const [i, kind] of ['campfire', 'torch', 'wall', 'trap'].entries()) {
+    // Build selection keys 1-5; Esc cancels. The signal pyre (5) only
+    // unlocks at dawn of day 3 — pressing it earlier just says so.
+    for (const [i, kind] of ['campfire', 'torch', 'wall', 'trap', 'signal'].entries()) {
       if (this.input.pressed(`Digit${i + 1}`)) {
+        if (kind === 'signal' && !this.rescueUnlocked) {
+          this.toast('The signal pyre unlocks on day 3 — survive two nights first', '#e5484d');
+          continue;
+        }
         this.buildSel = this.buildSel === kind ? null : kind;
-        if (this.buildSel) this.toast(`${kind === 'campfire' ? 'Campfire' : kind === 'torch' ? 'Torch' : kind === 'wall' ? 'Wood wall' : 'Spike trap'} — click a spot to place it`, '#f2e8d5', 2);
+        if (this.buildSel) this.toast(`${kind === 'campfire' ? 'Campfire' : kind === 'torch' ? 'Torch' : kind === 'wall' ? 'Wood wall' : kind === 'trap' ? 'Spike trap' : 'Signal pyre'} — click a spot to place it`, '#f2e8d5', 2);
       }
     }
     if (this.input.pressed('Escape')) this.buildSel = null;
@@ -236,6 +254,7 @@ export class Game {
     }
     for (const s of this.world.structures) {
       if (s.kind === 'wall' && dist(x, y, s.x, s.y) < 26) return false;
+      if (s.kind === 'signal' && dist(x, y, s.x, s.y) < 26) return false;
     }
     return true;
   }
@@ -251,12 +270,20 @@ export class Game {
       this.day++;
       this.nightsSurvived++;
       if (this.day > CFG.nightsToWin) {
+        // Dawn of day 4: the rescue helicopter only comes for a lit pyre.
+        // Surviving without one still wins — the old way stays open.
+        this.rescued = this.rescueCalled;
         this.win();
         return;
       }
       this.phase = 'day';
       this.phaseT = CFG.dayLength;
       this.toast(`Dawn of day ${this.day} — you lived through the night`, '#ffb347', 4);
+      // Dawn of day 3 unlocks the signal pyre: a second way to win.
+      if (this.day === 3 && !this.rescueUnlocked) {
+        this.rescueUnlocked = true;
+        this.toast('Day 3 — build a signal pyre (5) and light it: a helicopter comes at dawn', '#ffb347', 5);
+      }
       this.audio.win();
     }
   }
@@ -366,6 +393,10 @@ export class Game {
   placeBuild(x, y) {
     const kind = this.buildSel;
     if (!kind) return;
+    if (kind === 'signal' && !this.rescueUnlocked) {
+      this.toast('The signal pyre unlocks on day 3', '#e5484d');
+      return;
+    }
     if (!this.canAfford(kind)) {
       const c = CFG.costs[kind];
       this.toast(`Not enough: ${Object.entries(c).map(([k, v]) => `${v} ${k}`).join(' · ')}`, '#e5484d');
@@ -379,12 +410,28 @@ export class Game {
     const s = { kind, x, y };
     if (kind === 'campfire') s.fuel = 60;
     if (kind === 'wall') s.hp = CFG.wallHp;
+    if (kind === 'signal') s.lit = false;
     this.world.structures.push(s);
     this.stats.built++;
     this.audio.build();
     addParticles(this.world, x, y, 12, '#d9c08a', 60, 0.6, 3);
-    this.toast(`${kind === 'campfire' ? 'Campfire built — it burns wood, keep it fed' : kind === 'torch' ? 'Torch planted' : kind === 'wall' ? 'Wall raised' : 'Spike trap set'}`, '#ffb347');
+    this.toast(`${kind === 'campfire' ? 'Campfire built — it burns wood, keep it fed' : kind === 'torch' ? 'Torch planted' : kind === 'wall' ? 'Wall raised' : kind === 'trap' ? 'Spike trap set' : 'Signal pyre built — stand by it and press E to light it (2 wood)'}`, '#ffb347');
     this.buildSel = null;
+  }
+
+  // Light the signal pyre: 2 wood, and the rescue is called. A lit pyre
+  // burns bright enough to count as light, so it also holds the dark off.
+  lightSignal(signal) {
+    if (this.inv.wood < CFG.signalLightWood) {
+      this.toast('Need 2 wood to light the signal pyre', '#e5484d');
+      return;
+    }
+    this.inv.wood -= CFG.signalLightWood;
+    signal.lit = true;
+    this.rescueCalled = true;
+    this.audio.fire();
+    addParticles(this.world, signal.x, signal.y - 20, 20, '#ffb347', 90, 1.0, 3.5);
+    this.toast('RESCUE CALLED — the helicopter comes at dawn. Hold the light.', '#ffb347', 4);
   }
 
   swingAxe() {

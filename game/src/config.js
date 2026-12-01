@@ -50,6 +50,12 @@ export const CFG = {
   lightningEveryMin: 3.5, // seconds between bolts (min)
   lightningEveryMax: 6.5, // (max)
 
+  // Signal pyre: unlocked on day 3, a second way to win. Building it is
+  // cheap-ish; lighting it costs wood, and it burns bright enough to
+  // count as light — the helicopter only comes for a lit pyre.
+  signalLight: 200, // light radius of a lit signal pyre
+  signalLightWood: 2, // wood to light the pyre
+
   wolfHp: 50,
   wolfSpeed: 95,
   wolfBite: 10,
@@ -63,6 +69,7 @@ export const CFG = {
     torch: { wood: 2, fiber: 1 },
     wall: { wood: 4 },
     trap: { wood: 3, stone: 2 },
+    signal: { wood: 8, fiber: 4, stone: 2 },
   },
 
   // World dressing counts (seeded).

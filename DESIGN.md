@@ -62,12 +62,19 @@ Night (60s): wolves spawn at the dark edge. They circle the light and rush
 in when the fire burns low or the player steps out of it. Axe (click),
 traps and walls hold them. Warmth drains outside light; hunger always drains.
 Survive to the dawn of Day 4 to win. 3 nights, escalating waves (3/4/5).
+Rescue arc (v3): at dawn of day 3 the signal pyre unlocks (key 5,
+8 wood · 4 fiber · 2 stone). Stand by it and press E (2 wood) to light
+it — a lit pyre counts as light, its smoke column climbs, and the HUD
+says RESCUE CALLED. A helicopter comes at the dawn of day 4 and the win
+screen becomes RESCUED AT DAWN. Not lighting it still wins the old way:
+the rescue is a second road out, never a gate on the first one.
 
 ## Screenshots (1280x480, ?shot= + ?seed=, deterministic)
-1. `1-start.jpg` — title screen over the island at first light.
+1. `1-rescue.jpg` — day 3 dusk, signal pyre lit: smoke column, helicopter
+   with searchlight, wolves ringing the fire, RESCUE CALLED on the HUD.
 2. `2-day.jpg` — day 1, campfire built, player chopping, full HUD.
 3. `3-night.jpg` — night 1, fire pool, wolves' eyes at the dark edge.
-4. `4-dawn.jpg` — victory dawn, Day 4, stats panel.
+4. `4-dawn.jpg` — victory dawn, Day 4, RESCUED AT DAWN with the helicopter.
 
 ## Anti-AI-slop checks (1c)
 No Inter, no purple gradients, no glowing buttons, no serif headline with

@@ -120,6 +120,8 @@ export function lightAt(world, x, y) {
   if (fireAt(world, x, y)) return true;
   for (const s of world.structures) {
     if (s.kind === 'torch' && dist(x, y, s.x, s.y) < CFG.torchLight) return true;
+    // A lit signal pyre burns bright enough to count as light.
+    if (s.kind === 'signal' && s.lit && dist(x, y, s.x, s.y) < CFG.signalLight) return true;
   }
   return false;
 }

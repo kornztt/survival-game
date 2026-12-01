@@ -3,9 +3,10 @@
 // clock, so the same URL always produces the same picture.
 //   ?shot=start&seed=1  title screen over the island at first light
 //   ?shot=storm&seed=1  night 2, storm peak: rain, lightning, wolves at the fire
+//   ?shot=rescue&seed=1 day 3 dusk, signal pyre lit: smoke, helicopter, wolves
 //   ?shot=day&seed=1    day 1, campfire built, chopping a tree
 //   ?shot=night&seed=1  night 1, fire pool, wolves at the dark edge
-//   ?shot=end&seed=1    victory dawn of day 4
+//   ?shot=end&seed=1    victory dawn of day 4, rescued by helicopter
 import { CFG } from './config.js';
 import { dist } from './random.js';
 import { canBuildAt } from './world.js';
@@ -130,6 +131,59 @@ export function applyShot(game, shot, seed) {
     return;
   }
 
+  if (shot === 'rescue') {
+    // The new cover: day 3 at dusk — the signal pyre is lit, its smoke
+    // column climbs, the rescue helicopter comes in from the horizon
+    // with its searchlight on the fire, and wolves ring the light.
+    // The HUD says RESCUE CALLED, so the whole arc reads in one frame.
+    game.phase = 'day';
+    game.day = 3;
+    game.dayFrac = 0.95;
+    game.phaseT = 8;
+    game.duskFactor = 0.85;
+    game.nightsSurvived = 2;
+    game.wolvesSlain = 7;
+    game.rescueUnlocked = true;
+    game.rescueCalled = true;
+    game.player.hp = 74;
+    game.player.hunger = 61;
+    game.player.warmth = 82;
+    game.inv = { wood: 10, stone: 4, berry: 3, fiber: 2 };
+    game.stats = { wood: 38, stone: 14, berry: 10, fiber: 6, eaten: 5, built: 6 };
+    game.toasts = [{ text: 'RESCUE CALLED — the helicopter is coming at dawn. Hold the light.', color: '#ffb347', life: 3 }];
+    const fx = CFG.islandCX;
+    const fy = CFG.islandCY + 40;
+    game.world.structures.push({ kind: 'signal', x: fx, y: fy, lit: true });
+    placeCampfire(game, fx - 150, fy + 70);
+    game.world.structures[game.world.structures.length - 1].fuel = 55;
+    placeTorch(game, fx - 190, fy + 120);
+    placeTorch(game, fx + 170, fy + 110);
+    placeWall(game, fx - 130, fy - 120);
+    placeWall(game, fx + 180, fy - 120);
+    placeTrap(game, fx + 200, fy - 50);
+    const fireR = CFG.signalLight;
+    spawnWolvesAtEdge(game, fx, fy, fireR, 5);
+    // One wolf lunging in close, lit by the searchlight.
+    game.world.wolves.push({
+      x: fx - 140,
+      y: fy - 100,
+      hp: 50,
+      maxHp: CFG.wolfHp,
+      face: Math.atan2(fy - (fy - 100), fx - (fx - 140)),
+      biteT: 0,
+      state: 'approach',
+      circleDir: 1,
+    });
+    putPlayer(game, fx + 40, fy + 50, -Math.PI * 0.75);
+    game.player.swingT = 0.15;
+    // Helicopter on the horizon, searchlight on the signal fire.
+    // Camera is centred on the player, so these world coords land the
+    // heli at about (960, 62) on a 1280x480 frame — clear of the day
+    // dial, the toast line and the score panel.
+    game.heli = { x: fx + 360, y: fy - 128, tx: fx, ty: fy };
+    return;
+  }
+
   if (shot === 'day') {
     game.phase = 'day';
     game.day = 1;
@@ -201,6 +255,10 @@ export function applyShot(game, shot, seed) {
     game.duskFactor = 0;
     game.nightsSurvived = 3;
     game.wolvesSlain = 9;
+    // The rescue ending: the pyre was lit, the helicopter came at dawn.
+    game.rescueUnlocked = true;
+    game.rescueCalled = true;
+    game.rescued = true;
     game.stats = { wood: 41, stone: 18, berry: 11, fiber: 6, eaten: 7, built: 6 };
     game.player.hp = 76;
     game.player.hunger = 58;
@@ -208,6 +266,8 @@ export function applyShot(game, shot, seed) {
     const fx = CFG.islandCX;
     const fy = CFG.islandCY + 40;
     placeCampfire(game, fx - 260, fy + 40);
+    // The lit signal pyre behind the win screen, smoke still rising.
+    game.world.structures.push({ kind: 'signal', x: fx - 330, y: fy - 30, lit: true });
     placeTorch(game, fx - 150, fy + 90);
     placeTorch(game, fx + 150, fy + 90);
     placeWall(game, fx - 120, fy - 110);
