@@ -1,2 +1,48 @@
-# survival-game
-A survival game entry for make.fun
+# EMBERLIGHT — Last Fire of the Isle
+
+[![make.fun](https://make.fun/badge/best-survival-game-20261130-2200.svg)](https://make.fun/bounty/best-survival-game-20261130-2200)
+[![rank](https://make.fun/badge/best-survival-game-20261130-2200/kornztt/survival-game/rank.svg)](https://make.fun/bounty/best-survival-game-20261130-2200)
+[![reward](https://make.fun/badge/best-survival-game-20261130-2200/kornztt/survival-game/reward.svg)](https://make.fun/bounty/best-survival-game-20261130-2200)
+
+A complete, original survival game for the [best survival game](https://make.fun/bounty/best-survival-game-20261130-2200) competition on make.fun. It plays offline in a desktop browser from static files — no network, no account, no build step.
+
+**The idea:** you are the last survivor on a small pine island, and the
+campfire is the only safe ground. By day you chop trees, mine rock, pick
+berries and gather fiber, and build campfires, torches, walls and spike
+traps. At night wolves with glowing amber eyes slip out of the dark and
+circle the firelight — they rush in when the fire burns low, or when you
+step out of the light. Warmth drains in the dark, hunger always drains.
+Keep the fire fed for three nights and see the dawn of day 4.
+
+**Play it:** open `game/index.html` in desktop Chrome, or serve the folder
+with any static server (e.g. `python3 -m http.server` from `game/`).
+
+**Controls:** WASD / arrows move · Click chop, mine, pick, attack ·
+E feed the fire / roast berries · Q eat a berry · 1–4 select a building,
+click to place it · P pause · M mute · R restart after the end.
+
+**What is in the game**
+
+- A seeded island (same `?seed=` gives the same trees, rocks and bushes):
+  forest, rock outcrops, berry bushes, a pond, sandy shore.
+- A real day/night cycle with a sun/moon dial: 90 seconds of day,
+  60 of night, three nights to survive.
+- Health, hunger and warmth readouts; warmth drains outside the light.
+- A small inventory (wood, stone, berry, fiber) and an axe.
+- Gathering (chop, mine, pick, gather) and building (campfire, torch,
+  wood wall, spike trap) — campfires burn wood and must be fed.
+- Wolves that circle the firelight, lunge, chew through walls and die
+  to traps; escalating waves, 3 / 4 / 5 wolves.
+- Synthesized WebAudio sound (chop, howl, fire crackle, hurt, win/lose)
+  — no audio files. Seeded deterministic screenshots via `?shot=`.
+
+**Screenshots** (`screenshots/`, 1280×480, real renders of the game's own
+code): title at first light, day 1 gathering and building, night 1 with
+wolves at the edge of the firelight, victory dawn of day 4.
+
+**Files:** `main.ts` (Node 22 entry, writes `game/`, `screenshots/` and
+`dossier.json` to the output directory) · `game/` (the game) ·
+`screenshots/` · `DESIGN.md` (references, mockups, palette) · MIT license.
+
+Built from scratch for this competition — no copied game, no copied code,
+no commercial assets.
