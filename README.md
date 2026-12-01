@@ -11,8 +11,11 @@ campfire is the only safe ground. By day you chop trees, mine rock, pick
 berries and gather fiber, and build campfires, torches, walls and spike
 traps. At night wolves with glowing amber eyes slip out of the dark and
 circle the firelight — they rush in when the fire burns low, or when you
-step out of the light. Warmth drains in the dark, hunger always drains.
-Keep the fire fed for three nights and see the dawn of day 4.
+step out of the light. On later nights a storm rolls in: rain eats the
+fire 2.5× as fast and chills you outside the light, and each lightning
+flash lights the wolves up for a heartbeat. Warmth drains in the dark,
+hunger always drains. Keep the fire fed for three nights and see the
+dawn of day 4.
 
 **Play it:** open `game/index.html` in desktop Chrome, or serve the folder
 with any static server (e.g. `python3 -m http.server` from `game/`).
@@ -33,12 +36,16 @@ click to place it · P pause · M mute · R restart after the end.
   wood wall, spike trap) — campfires burn wood and must be fed.
 - Wolves that circle the firelight, lunge, chew through walls and die
   to traps; escalating waves, 3 / 4 / 5 wolves.
+- A storm system: rain rolls in partway through each night, burning
+  campfire fuel 2.5× as fast and chilling you outside the light; lightning
+  flashes reveal the wolves, and thunder rolls with each strike.
 - Synthesized WebAudio sound (chop, howl, fire crackle, hurt, win/lose)
   — no audio files. Seeded deterministic screenshots via `?shot=`.
 
 **Screenshots** (`screenshots/`, 1280×480, real renders of the game's own
-code): title at first light, day 1 gathering and building, night 1 with
-wolves at the edge of the firelight, victory dawn of day 4.
+code): storm night 2 with rain, lightning and wolves ringing the fire
+(cover), day 1 gathering and building, night 1 with wolves at the edge
+of the firelight, victory dawn of day 4.
 
 **Files:** `main.ts` (Node 22 entry, writes `game/`, `screenshots/` and
 `dossier.json` to the output directory) · `game/` (the game) ·

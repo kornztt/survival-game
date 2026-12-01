@@ -40,6 +40,16 @@ export const CFG = {
   fireLightPerFuel: 1.4, // radius = base + fuel * this (max 230)
   torchLight: 115,
 
+  // Storm weather: rain rolls in partway through each night. Rain burns
+  // campfire fuel faster and chills you outside the light; lightning
+  // flashes light the wolves up for a heartbeat.
+  stormStartAfter: 12, // seconds into the night before the storm arrives
+  stormLength: 26, // seconds the storm lasts
+  rainFuelMult: 2.5, // campfire burn rate multiplier in rain
+  rainWarmthMult: 1.5, // warmth drain multiplier outside light in rain
+  lightningEveryMin: 3.5, // seconds between bolts (min)
+  lightningEveryMax: 6.5, // (max)
+
   wolfHp: 50,
   wolfSpeed: 95,
   wolfBite: 10,

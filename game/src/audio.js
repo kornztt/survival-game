@@ -88,6 +88,11 @@ export class AudioSys {
     this._tone(520, 0.9, 'sine', 0.07, 780);
     this._tone(780, 0.9, 'sine', 0.05, 420);
   }
+  thunder() {
+    // Distant thunder: a low rumble that rolls off.
+    this._noise(1.1, 0.3, 180);
+    this._tone(70, 0.9, 'sine', 0.12, 40);
+  }
   swing() {
     this._noise(0.12, 0.12, 2400, 'bandpass');
   }

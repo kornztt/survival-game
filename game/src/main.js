@@ -59,6 +59,8 @@ export class Game {
     this.time = 0;
     this.nightSpawned = false;
     this.howlAt = 0;
+    // Storm weather: rain + lightning, only at night (see updateWeather).
+    this.weather = { raining: false, flash: 0, bolt: null, bolts: 0, nextBolt: 0 };
   }
 
   // --- helpers --------------------------------------------------------
@@ -124,6 +126,9 @@ export class Game {
     this.duskFactor += (target - this.duskFactor) * Math.min(1, dt * 2);
     if (this.phaseT <= 0) this.advancePhase();
 
+    // Storm weather: rain rolls in partway through the night.
+    this.updateWeather(dt);
+
     const p = this.player;
     p.swingT = Math.max(0, p.swingT - dt);
     p.hurtT = Math.max(0, p.hurtT - dt);
@@ -150,8 +155,10 @@ export class Game {
     p.hunger = Math.max(0, p.hunger - CFG.hungerDrain * dt);
     if (p.hunger <= 0) p.hp -= CFG.starveHpDrain * dt;
     const inLight = lightAt(this.world, p.x, p.y);
-    if (this.phase === 'night' && !inLight) p.warmth = Math.max(0, p.warmth - CFG.warmthDrainNight * dt);
-    else if (inLight) p.warmth = Math.min(100, p.warmth + CFG.warmthRefillLight * dt);
+    if (this.phase === 'night' && !inLight) {
+      // Rain chills you faster outside the light.
+      p.warmth = Math.max(0, p.warmth - CFG.warmthDrainNight * (this.weather.raining ? CFG.rainWarmthMult : 1) * dt);
+    } else if (inLight) p.warmth = Math.min(100, p.warmth + CFG.warmthRefillLight * dt);
     else if (this.phase === 'day') p.warmth = Math.min(100, p.warmth + CFG.warmthRefillDay * dt);
     if (p.warmth <= 0) p.hp -= CFG.freezeHpDrain * dt;
     if (p.hp <= 0) {
@@ -159,13 +166,14 @@ export class Game {
       return;
     }
 
-    // Campfires burn fuel; an empty fire goes out.
+    // Campfires burn fuel; an empty fire goes out. Rain burns it 2.5x
+    // faster — the storm turns feeding the fire into the night's job.
     let anyFire = false;
     for (const s of this.world.structures) {
       if (s.kind !== 'campfire') continue;
       if (s.fuel > 0) {
         anyFire = true;
-        s.fuel = Math.max(0, s.fuel - CFG.fireBurnPerSec * dt);
+        s.fuel = Math.max(0, s.fuel - CFG.fireBurnPerSec * (this.weather.raining ? CFG.rainFuelMult : 1) * dt);
         if (Math.random() < dt * 6) {
           addParticles(this.world, s.x + (Math.random() - 0.5) * 14, s.y - 8, 1, Math.random() < 0.5 ? '#ffb347' : '#ff7a2f', 26, 0.9, 2.5);
         }
@@ -178,7 +186,7 @@ export class Game {
     this.contextHint = null;
     if (fire) {
       if (fire.fuel <= 0) this.contextHint = 'E — relight the fire (2 wood)';
-      else if (fire.fuel < 60 && this.inv.wood > 0) this.contextHint = 'E — feed the fire (+30 fuel)';
+      else if (fire.fuel < 60 && this.inv.wood > 0) this.contextHint = this.weather.raining ? 'E — feed the fire (rain burns it fast)' : 'E — feed the fire (+30 fuel)';
       else if (this.inv.berry >= CFG.roastCostBerries) this.contextHint = 'E — roast berries (2 berries)';
       else if (fire.fuel < 60) this.contextHint = 'The fire is hungry — bring wood';
       if (this.input.pressed('KeyE')) this.useFire(fire);
@@ -250,6 +258,59 @@ export class Game {
       this.phaseT = CFG.dayLength;
       this.toast(`Dawn of day ${this.day} — you lived through the night`, '#ffb347', 4);
       this.audio.win();
+    }
+  }
+
+  // --- storm weather --------------------------------------------------
+  // Rain rolls in stormStartAfter seconds into the night and lasts
+  // stormLength seconds. While it rains, campfires burn 2.5x faster
+  // (feed the fire or lose the light) and lightning flashes light the
+  // wolves up for a heartbeat — the one moment the dark gives them up.
+  updateWeather(dt) {
+    const w = this.weather;
+    w.flash = Math.max(0, w.flash - dt * 3.5);
+    if (this.phase !== 'night') {
+      if (w.raining) {
+        w.raining = false;
+        w.bolt = null;
+      }
+      return;
+    }
+    const nightElapsed = CFG.nightLength - this.phaseT;
+    const inStorm = nightElapsed >= CFG.stormStartAfter && nightElapsed < CFG.stormStartAfter + CFG.stormLength;
+    if (inStorm && !w.raining) {
+      w.raining = true;
+      w.nextBolt = 0.4;
+      this.toast('The storm is on — rain eats the fire. Feed it.', '#7fb8d8', 4);
+      this.audio.thunder();
+    }
+    if (!inStorm && w.raining) {
+      w.raining = false;
+      w.bolt = null;
+    }
+    if (w.raining) {
+      w.nextBolt -= dt;
+      if (w.nextBolt <= 0) {
+        w.nextBolt = CFG.lightningEveryMin + Math.random() * (CFG.lightningEveryMax - CFG.lightningEveryMin);
+        w.flash = 1;
+        w.bolts++;
+        // A jagged bolt from the sky to a random point near the camera.
+        const bx = this.camera.x + 120 + Math.random() * (this.canvas.width - 240);
+        const pts = [{ x: bx, y: this.camera.y - 20 }];
+        let x = bx;
+        let y = this.camera.y - 20;
+        while (y < this.camera.y + this.canvas.height * 0.75) {
+          x += (Math.random() - 0.5) * 70;
+          y += 34 + Math.random() * 40;
+          pts.push({ x, y });
+        }
+        w.bolt = { pts, life: 0.28 };
+        this.audio.thunder();
+      }
+    }
+    if (w.bolt) {
+      w.bolt.life -= dt;
+      if (w.bolt.life <= 0) w.bolt = null;
     }
   }
 

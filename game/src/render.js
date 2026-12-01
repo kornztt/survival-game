@@ -47,6 +47,8 @@ export class Renderer {
     this.drawWolves(game, cam);
     this.drawParticles(game, cam);
     this.drawLight(game, cam, W, H);
+    this.drawRain(game, cam, W, H);
+    this.drawLightning(game, cam, W, H);
     ctx.restore();
     this.drawFloaters(game, cam);
     this.drawBuildGhost(game, cam);
@@ -423,8 +425,9 @@ export class Renderer {
       ctx.beginPath();
       ctx.ellipse(sx, sy + 10, 16, 6, 0, 0, TAU);
       ctx.fill();
-      // Body.
-      ctx.fillStyle = '#3a3f45';
+      // Body: a touch lighter than the dark, so a wolf never vanishes
+      // into the night the way it did in the first screenshots.
+      ctx.fillStyle = '#454b53';
       ctx.beginPath();
       ctx.ellipse(sx, sy, 20, 11, w.face, 0, TAU);
       ctx.fill();
@@ -454,10 +457,15 @@ export class Renderer {
       const ey = Math.sin(w.face);
       const px = -ey;
       const py = ex;
+      // Soft halo first, so the eyes read even shrunk on the contact sheet.
+      ctx.fillStyle = 'rgba(255,179,71,0.28)';
+      ctx.beginPath();
+      ctx.arc(hx + ex * 4, hy + ey * 4 - 2, 7, 0, TAU);
+      ctx.fill();
       ctx.fillStyle = EMBER;
       ctx.beginPath();
-      ctx.arc(hx + ex * 4 + px * 3.5, hy + ey * 4 + py * 3.5 - 2, 2.2, 0, TAU);
-      ctx.arc(hx + ex * 4 - px * 3.5, hy + ey * 4 - py * 3.5 - 2, 2.2, 0, TAU);
+      ctx.arc(hx + ex * 4 + px * 3.5, hy + ey * 4 + py * 3.5 - 2, 3, 0, TAU);
+      ctx.arc(hx + ex * 4 - px * 3.5, hy + ey * 4 - py * 3.5 - 2, 3, 0, TAU);
       ctx.fill();
       if (w.hp < w.maxHp) this.drawHpPips(sx, sy - 22, Math.ceil(w.hp / 10), 5);
     }
@@ -483,7 +491,10 @@ export class Renderer {
     const dusk = game.duskFactor; // 0 = full day, 1 = full night
     if (dusk <= 0.01) return;
     lightCtx.clearRect(0, 0, W, H);
-    lightCtx.fillStyle = `rgba(8,16,28,${0.78 * dusk})`;
+    // A lightning flash lifts the dark for a heartbeat, so the wolves
+    // the dark was hiding stand out instead of vanishing in it.
+    const flashLift = game.weather ? game.weather.flash : 0;
+    lightCtx.fillStyle = `rgba(8,16,28,${0.78 * dusk * (1 - flashLift * 0.8)})`;
     lightCtx.fillRect(0, 0, W, H);
     lightCtx.globalCompositeOperation = 'destination-out';
     const cut = (x, y, r) => {
@@ -525,6 +536,71 @@ export class Renderer {
         }
       }
       ctx.restore();
+    }
+  }
+
+  // --- storm: rain and lightning ---------------------------------------
+  drawRain(game, cam, W, H) {
+    if (!game.weather || !game.weather.raining) return;
+    const { ctx } = this;
+    // Deterministic streaks: positions hash from the drop index, the fall
+    // offset advances with game time (frozen at 0 in screenshot scenes,
+    // so the same URL always paints the same rain).
+    const n = 110;
+    const fall = (game.time * 520) % (H + 40);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(188,211,224,0.34)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const hx = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+      const rx = hx - Math.floor(hx);
+      const hy = Math.sin(i * 269.5 + 183.3) * 28001.8384;
+      const ry = hy - Math.floor(hy);
+      const x = rx * (W + 60) - 30;
+      const y = ((ry * (H + 40) + fall) % (H + 40)) - 20;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 7, y + 22);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawLightning(game, cam, W, H) {
+    const w = game.weather;
+    if (!w) return;
+    const { ctx } = this;
+    if (w.bolt) {
+      const pts = w.bolt.pts;
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(140,180,255,0.55)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.x - cam.x, p.y - cam.y);
+        else ctx.lineTo(p.x - cam.x, p.y - cam.y);
+      });
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      // Impact glow where the bolt hits the ground.
+      const tip = pts[pts.length - 1];
+      const gx = tip.x - cam.x;
+      const gy = tip.y - cam.y;
+      const g = ctx.createRadialGradient(gx, gy, 2, gx, gy, 46);
+      g.addColorStop(0, 'rgba(220,232,255,0.55)');
+      g.addColorStop(1, 'rgba(220,232,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(gx, gy, 46, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (w.flash > 0) {
+      ctx.fillStyle = `rgba(210,225,255,${w.flash * 0.22})`;
+      ctx.fillRect(0, 0, W, H);
     }
   }
 
@@ -586,8 +662,17 @@ export class Renderer {
     ctx.textAlign = 'center';
     ctx.fillText(`DAY ${game.day} — ${game.phase === 'day' ? 'DAYLIGHT' : 'NIGHT'}`, cx, 30);
     ctx.font = '500 12px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(242,232,213,0.8)';
-    ctx.fillText(game.phase === 'day' ? `Night falls in ${Math.ceil(game.phaseT)}s — feed the fire` : `Dawn in ${Math.ceil(game.phaseT)}s — hold the light`, cx, 48);
+    // The storm gets its own line: rain eats the fire, and the player
+    // has to know it before the fire goes out.
+    let sub;
+    let subColor = 'rgba(242,232,213,0.8)';
+    if (game.weather && game.weather.raining) {
+      sub = 'STORM — rain eats the fire, feed it (E)';
+      subColor = '#7fb8d8';
+    } else if (game.phase === 'day') sub = `Night falls in ${Math.ceil(game.phaseT)}s — feed the fire`;
+    else sub = `Dawn in ${Math.ceil(game.phaseT)}s — hold the light`;
+    ctx.fillStyle = subColor;
+    ctx.fillText(sub, cx, 48);
     const trackX0 = cx - 135;
     const trackX1 = cx + 135;
     const trackY = 64;

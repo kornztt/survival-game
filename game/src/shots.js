@@ -2,6 +2,7 @@
 // time: the renderer draws one frame and the loop never advances the
 // clock, so the same URL always produces the same picture.
 //   ?shot=start&seed=1  title screen over the island at first light
+//   ?shot=storm&seed=1  night 2, storm peak: rain, lightning, wolves at the fire
 //   ?shot=day&seed=1    day 1, campfire built, chopping a tree
 //   ?shot=night&seed=1  night 1, fire pool, wolves at the dark edge
 //   ?shot=end&seed=1    victory dawn of day 4
@@ -65,6 +66,67 @@ export function applyShot(game, shot, seed) {
     game.duskFactor = 0;
     putPlayer(game, CFG.islandCX, CFG.islandCY + 40, -Math.PI / 2);
     placeCampfire(game, CFG.islandCX + 130, CFG.islandCY - 30);
+    return;
+  }
+
+  if (shot === 'storm') {
+    // The cover: night 2, storm at its peak — rain falling, one bolt in
+    // the sky, the flash frozen mid-strike so the wolves ringing the
+    // firelight stand out of the dark. Player mid-swing at a lunging wolf.
+    game.phase = 'night';
+    game.day = 2;
+    game.dayFrac = 0.72;
+    game.phaseT = 30;
+    game.duskFactor = 1;
+    game.nightsSurvived = 1;
+    game.wolvesSlain = 4;
+    game.player.hp = 68;
+    game.player.hunger = 55;
+    game.player.warmth = 64;
+    game.inv = { wood: 12, stone: 6, berry: 5, fiber: 3 };
+    game.stats = { wood: 26, stone: 12, berry: 8, fiber: 5, eaten: 3, built: 4 };
+    game.toasts = [{ text: 'The storm is on — rain eats the fire. Feed it.', color: '#7fb8d8', life: 3 }];
+    const fx = CFG.islandCX;
+    const fy = CFG.islandCY + 40;
+    placeCampfire(game, fx, fy);
+    // Fuel low enough that the fire pool is tight and the threat reads.
+    game.world.structures[0].fuel = 42;
+    placeTorch(game, fx - 150, fy + 90);
+    placeTorch(game, fx + 150, fy + 90);
+    placeWall(game, fx - 120, fy - 110);
+    placeWall(game, fx + 170, fy - 110);
+    placeTrap(game, fx + 190, fy - 60);
+    const fireR = CFG.fireLightBase + 42 * CFG.fireLightPerFuel;
+    spawnWolvesAtEdge(game, fx, fy, fireR, 5);
+    // One wolf lunging in close, lit by the flash.
+    game.world.wolves.push({
+      x: fx - 150,
+      y: fy - 90,
+      hp: 50,
+      maxHp: CFG.wolfHp,
+      face: Math.atan2(fy - (fy - 90), fx - (fx - 150)),
+      biteT: 0,
+      state: 'approach',
+      circleDir: 1,
+    });
+    putPlayer(game, fx + 40, fy + 50, -Math.PI * 0.75);
+    game.player.swingT = 0.15;
+    // Freeze the storm mid-flash: rain falling, one bolt in the sky.
+    // Player-relative coordinates, so the bolt lands in the same place
+    // no matter what size the canvas had when the shot was staged:
+    // just right of the fire, clear of the HUD, striking the ground.
+    game.weather.raining = true;
+    game.weather.flash = 0.65;
+    const bx = fx + 150;
+    const boltPts = [{ x: bx, y: game.player.y - 260 }];
+    let px = bx;
+    let py = game.player.y - 260;
+    while (py < game.player.y + 60) {
+      px += (Math.sin(boltPts.length * 12.7) - 0.5) * 60;
+      py += 36;
+      boltPts.push({ x: px, y: py });
+    }
+    game.weather.bolt = { pts: boltPts, life: 0.28 };
     return;
   }
 
